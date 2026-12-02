@@ -1,20 +1,34 @@
-# CLIProxyAPI 的个人 Homebrew tap
+# CLIProxyAPI 的 Homebrew tap
 
-这个仓库只维护安装配方，不托管 CPA 程序。macOS 上的 Apple Silicon 和 Intel 都直接下载 [CLIProxyAPI 官方正式版](https://github.com/router-for-me/CLIProxyAPI/releases/latest)的对应安装包，由 Homebrew 校验 SHA-256。它不是上游或 Homebrew 官方维护的 tap。
+这个 tap 为 Apple Silicon 和 Intel Mac 提供 CLIProxyAPI（CPA）的安装配方，跟随 [CLIProxyAPI 的上游正式版](https://github.com/router-for-me/CLIProxyAPI/releases/latest)更新。安装或升级时，Homebrew 直接从上游下载对应架构的安装包，并校验 SHA-256。
 
-## 版本怎么跟进
+本 tap 由 Serali-Nerri 个人维护，不属于 CLIProxyAPI 或 Homebrew 官方项目，也不托管安装包。
 
-[同步工作流](.github/workflows/sync-release.yml)在 GitHub 的标准 Linux runner 上按每小时的第 7、22、37、52 分钟运行。本机不轮询。GitHub 定时调度可能延迟；仓库所有者也可以在 **Actions → Sync CPA release → Run workflow** 手动检查。
+## 首次安装
 
-[更新脚本](scripts/update_formula.rb)读取上游标记为 latest 的正式 Release。只有 Apple Silicon 和 Intel 两个包都已上传、下载地址属于该项目的对应版本、且各有有效 SHA-256，才更新[配方](Formula/cliproxyapi.rb)并由 GitHub Actions 提交到 `main`。没有新版本不提交；附件未齐则保留旧配方，下次再看；版本倒退或同版本的摘要变动会报错，留给维护者核实。校验值来自上游 GitHub Release 元数据，不是独立签名。
+如果 CPA 已作为 homebrew/core 服务运行，请使用下一节的迁移步骤。
 
-同步工作流只接受定时和手动触发，不处理外部 PR。只有同步任务有仓库内容写权限，使用 GitHub 自动提供的短期令牌，不需要个人访问令牌或 CPA 凭据。公开仓库长期无活动时，GitHub 可能会停用定时工作流；可以在 Actions 页面重新启用。
+```sh
+pkg=serali-nerri/cpa/cliproxyapi
+brew install "$pkg"
+```
 
-## 从 homebrew/core 切换（已有服务）
+安装不会启动服务。示例配置位于 `$(brew --prefix "$pkg")/share/cliproxyapi/config.example.yaml`。以下命令将示例复制为服务配置，权限设为仅当前用户可读写；如果目标路径已有文件或符号链接，则保留原样：
 
-切换只影响 CPA，不会改变别的软件源。下面几步在你决定迁移时才需要做。先在仓库之外备份现用的配置文件，并记下配置中指定的认证目录。不要将配置、认证文件或密钥提交到 GitHub。
+```sh
+conf="$(brew --prefix)/etc/cliproxyapi.conf"
+if [ ! -e "$conf" ] && [ ! -L "$conf" ]; then
+  install -m 600 "$(brew --prefix "$pkg")/share/cliproxyapi/config.example.yaml" "$conf"
+fi
+```
 
-1. 添加 tap 并预先下载。当前 Homebrew 可以只信任这一份配方，不必信任整个 tap：
+按[上游文档](https://help.router-for.me/cn/)设置监听地址、访问密钥和认证方式后，运行 `brew services start "$pkg"` 启动服务。
+
+## 从 homebrew/core 迁移已有服务
+
+迁移只更换 CPA 的配方来源，其他软件包仍使用原来的源。迁移前，将当前配置文件备份到仓库以外的位置，并记下配置中指定的认证目录。不要将配置、认证文件或密钥提交到 GitHub。
+
+1. 添加 tap，只信任 CPA 这一份配方，并在原服务仍运行时下载安装包：
 
    ```sh
    pkg=serali-nerri/cpa/cliproxyapi
@@ -23,7 +37,7 @@
      brew fetch "$pkg"
    ```
 
-2. 确认下载成功，在可以短暂停机时运行：
+2. 确认下载成功后，选择可短暂停机的时段切换：
 
    ```sh
    pkg=serali-nerri/cpa/cliproxyapi
@@ -33,9 +47,9 @@
      brew services start "$pkg"
    ```
 
-   新服务显式读取原来的 `$(brew --prefix)/etc/cliproxyapi.conf`。配方只安装示例，**不写入或替换现有配置**。手动运行官方二进制时，也可以用 `cliproxyapi -config "$(brew --prefix)/etc/cliproxyapi.conf"` 指定同一文件。
+   新服务沿用 `$(brew --prefix)/etc/cliproxyapi.conf`。配方只安装示例，不写入或替换现有配置。手动运行 CPA 时，可用 `cliproxyapi -config "$(brew --prefix)/etc/cliproxyapi.conf"` 指定同一文件。
 
-3. 查看已装版本、来源及服务状态：
+3. 查看已安装的版本和服务状态，并核对安装收据中的来源是否为 `serali-nerri/cpa`：
 
    ```sh
    brew list --versions "$pkg"
@@ -43,35 +57,19 @@
    brew services info "$pkg"
    ```
 
-   来源应为 `serali-nerri/cpa`。
+## 升级
 
-## 如果是首次安装
-
-```sh
-pkg=serali-nerri/cpa/cliproxyapi
-brew install "$pkg"
-```
-
-示例配置在 `$(brew --prefix "$pkg")/share/cliproxyapi/config.example.yaml`。如果没有自己的配置，先复制一份（不要覆盖已有文件或符号链接）：
-
-```sh
-conf="$(brew --prefix)/etc/cliproxyapi.conf"
-if [ ! -e "$conf" ] && [ ! -L "$conf" ]; then
-  install -m 600 "$(brew --prefix "$pkg")/share/cliproxyapi/config.example.yaml" "$conf"
-fi
-```
-
-先按[上游说明](https://help.router-for.me/cn/)设置好监听地址、访问密钥及认证，再运行 `brew services start "$pkg"`。安装本身不会启动服务。
-
-## 后续升级或退回官方源
+GitHub 上的配方更新不会自动升级本机的 CPA，也不会重启服务。要安装新版，先刷新 Homebrew 配方，再升级 CPA：
 
 ```sh
 brew update && brew upgrade serali-nerri/cpa/cliproxyapi
 ```
 
-实际升级后再运行 `brew services restart serali-nerri/cpa/cliproxyapi`。GitHub 更新配方不会自动升级或重启你的 Mac。
+如果 CPA 作为 Homebrew 服务运行，实际升级后用 `brew services restart serali-nerri/cpa/cliproxyapi` 重启服务。
 
-要退回 `homebrew/core`，备份配置后运行：
+## 切回 homebrew/core
+
+切回 `homebrew/core` 前先备份配置。如果官方配方提供的 CPA 版本较旧，先确认旧版能读取当前配置，因为下面的命令会在安装后启动服务：
 
 ```sh
 pkg=serali-nerri/cpa/cliproxyapi
@@ -81,8 +79,22 @@ brew services stop "$pkg" &&
   brew services start homebrew/core/cliproxyapi
 ```
 
-如不再使用本 tap，可以再运行 `brew untap serali-nerri/cpa`。如果 core 提供的程序版本更旧，重启前注意配置的向下兼容性。
+不再使用此 tap 时，可运行 `brew untap serali-nerri/cpa` 将其移除。
 
-## 验证配方
+## 配方同步
 
-在 **Actions → Test macOS formula → Run workflow** 可以手动测试当前提交。它在 GitHub 的 Apple Silicon 和 Intel macOS runner 上分别用 Homebrew 安装和测试对应的二进制，核对安装收据，不启动代理，不访问你本机的配置或凭据。这个测试不参与每 15 分钟的轮询。
+[同步工作流](.github/workflows/sync-release.yml)在 GitHub 的标准 Linux runner 上运行，计划在每小时的第 7、22、37、52 分钟检查上游版本。GitHub 有时会延迟执行。安装本 tap 不会在 Mac 上添加定时任务。
+
+[更新脚本](scripts/update_formula.rb)读取上游标记为 latest 的正式版。Apple Silicon 和 Intel 两个安装包都上传后，脚本逐一检查下载地址是否指向上游的对应版本，以及 SHA-256 的格式是否正确。新版通过检查后，GitHub Actions 将更新后的[配方](Formula/cliproxyapi.rb)提交到 `main`。校验值取自上游 GitHub Release 的元数据，不是独立签名。
+
+版本和校验值未变时，不产生提交。安装包或校验值尚不齐全时，脚本保留原配方，等下一次检查。如果上游版本号回退，或同一版本的校验值发生变化，脚本会报错并保留原配方，需由维护者核实。
+
+同步只接受定时或手动触发，外部 PR 不会触发它。在本仓库的工作流中，只有同步任务有权写入仓库内容。它使用 GitHub 签发的短期令牌，不需要个人访问令牌或 CPA 凭据。
+
+维护者可在 Actions 页面选择 **Sync CPA release**，点击 **Run workflow** 手动检查。公开仓库长期没有活动时，GitHub 可能会停用定时任务，可在同一页面重新启用。
+
+## 安装测试
+
+维护者可在 Actions 页面选择 **Test macOS formula**，点击 **Run workflow** 测试所选提交的配方。此测试只接受手动触发，不随每 15 分钟的版本检查运行。
+
+工作流分别在 GitHub 托管的 Apple Silicon 和 Intel Mac 上用 Homebrew 安装 CPA，测试对应的二进制程序，并核对安装收据中的来源。测试不启动代理，也不读取用户本机的配置或凭据。
