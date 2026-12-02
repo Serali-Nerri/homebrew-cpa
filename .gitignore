@@ -1,0 +1,11 @@
+# Keep local CPA credentials and live configurations out of this public tap.
+.cli-proxy-api/
+auths/
+cliproxyapi.conf
+cliproxyapi.conf.*
+config.yaml
+config.yaml.*
+config.yml
+config.yml.*
+.env
+.env.*
