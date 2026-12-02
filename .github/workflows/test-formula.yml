@@ -1,0 +1,42 @@
+name: Test macOS formula
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the checked-out formula and test the upstream executable
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+          tap="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/cpa"
+          pkg="$tap/cliproxyapi"
+          brew tap "$tap" "$GITHUB_WORKSPACE"
+          brew install "$pkg"
+          brew test "$pkg"
+          receipt="$(brew --prefix "$pkg")/INSTALL_RECEIPT.json"
+          jq -e --arg tap "$tap" '.source.tap == $tap' "$receipt"
+          echo "Installed and tested $(brew list --versions "$pkg") on $EXPECTED_ARCH." >> "$GITHUB_STEP_SUMMARY"
