@@ -1,9 +1,8 @@
 name: Sync CPA release
-run-name: "CPA scheduler probe | ${{ github.event_name }} | ${{ github.event.schedule }}"
 
 on:
   schedule:
-    - cron: "3-59/5 * * * *"
+    - cron: "7-59/15 * * * *"
   workflow_dispatch:
 
 permissions: {}
