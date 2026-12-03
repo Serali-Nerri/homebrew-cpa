@@ -1,0 +1,20 @@
+name: Temporary schedule control
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Print GitHub event and UTC clock
+        env:
+          EXPECTED_CRON: ${{ github.event.schedule }}
+        run: |
+          printf 'event=%s cron=%s ref=%s sha=%s\n' "$GITHUB_EVENT_NAME" "$EXPECTED_CRON" "$GITHUB_REF" "$GITHUB_SHA"
+          date -u '+%FT%TZ'
