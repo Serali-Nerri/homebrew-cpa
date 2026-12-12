@@ -4,16 +4,16 @@ class Cliproxyapi < Formula
   license "MIT"
 
   # BEGIN upstream release
-  version "8.1.21"
+  version "8.1.22"
 
   on_arm do
-    url "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.21/CLIProxyAPI_8.1.21_darwin_aarch64.tar.gz"
-    sha256 "3a5b7fe53f4d192794439d7b956ac2e73333d46a0ccd2f4482fb964ced8ca958"
+    url "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.22/CLIProxyAPI_8.1.22_darwin_aarch64.tar.gz"
+    sha256 "e4c14ff6d55c4e739c4767c9d2fbc3aab6c5f069ac6085ec38ec26f758a16ee3"
   end
 
   on_intel do
-    url "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.21/CLIProxyAPI_8.1.21_darwin_amd64.tar.gz"
-    sha256 "e042fe6bfb52967c5e050ce903f121cd3588772476035e0d8c0ff90f6c220e9b"
+    url "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.22/CLIProxyAPI_8.1.22_darwin_amd64.tar.gz"
+    sha256 "d3559ef31ec6436d4d54c9edf929a891d2e11e61b843b2dc19b8e3d5d712c336"
   end
   # END upstream release
 
